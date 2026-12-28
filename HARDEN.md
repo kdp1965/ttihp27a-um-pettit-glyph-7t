@@ -25,3 +25,23 @@ config sets the delay cell to `delaybuf_1`, the tap cell staggered every 18 um,
 `fill_1` as the end cap, Metal2 routing derated 40% for the flops' Metal2 ties,
 the 0.44 um Metal1 rails on the row boundaries, and the same timing defaults as
 the PDK's (fanout 10, uncertainty 0.25, derate 5%, I/O delay 20%).
+
+## Synthesis
+
+AREA 1, the same RTL: 14,081 um2 and 1678 cells (168 `dfxtp_1`) against the
+PDK cells' 22,520 um2 and 1760. The mix: 213 nand2_0, 208 a21oi_0, 205 o21ai_0,
+194 nor2_0, 95 nor3_0, 91 inv_1, 89 nand3_0, 86 xnor2_1, 67 nand2b_0.
+
+## t1: the tile's DEF template names the PDK's site
+
+The first run died at `Odb.ApplyDEFTemplate` (step 27, after the floorplan,
+taps, PDN and I/O placement had gone through): the DEF parser refuses the
+Tiny Tapeout template because its 39 `ROW` statements name `CoreSite`, which the
+sg13cmos5l7t LEF does not define (`[ODB-0155] undefined site (CoreSite)
+referenced in row`). LibreLane only takes the die area and the pins from the
+template, so `tools/def_template_7t.py` (run by `make config`) writes
+`src/tt_block_1x1_pgvdd_7t.def`, the same file with 50 rows of `CoreSite7T`
+(one row height of margin top and bottom, as the flow's own floorplan), and
+points `FP_DEF_TEMPLATE` at it. A project using the library with the shuttle's
+template will need this, or the library's LEF could carry a `CoreSite` of the
+PDK's size alongside its own (feedback for Michael).

@@ -59,9 +59,11 @@ venv:
 art:
 	.venv-tt/bin/python tools/chip_art.py --image art/Calvin.png --box 21.9 91.32 57.9 138.72 --extent 11.7 91.32 68.6 139.02 --clearance 0.6 --layers Metal1 Metal2 Metal3 Metal4 --out macros/CALVIN
 
-# info.yaml + src/config.json -> src/user_config.json + src/config_merged.json
+# info.yaml + src/config.json -> src/user_config.json + src/config_merged.json; then the tile's DEF
+# template rebuilt on the seven-track rows (src/tt_block_1x1_pgvdd_7t.def) in place of the PDK-site one
 config:
 	$(RUN_SH) "$(TT_PY) tt/tt_tool.py --create-user-config --pdk $(PDK)"
+	$(PYTHON) tools/def_template_7t.py
 
 # A tag that already has a run is overwritten.
 harden: config

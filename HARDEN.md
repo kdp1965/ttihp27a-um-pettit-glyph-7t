@@ -45,3 +45,42 @@ template, so `tools/def_template_7t.py` (run by `make config`) writes
 points `FP_DEF_TEMPLATE` at it. A project using the library with the shuttle's
 template will need this, or the library's LEF could carry a `CoreSite` of the
 PDK's size alongside its own (feedback for Michael).
+
+The fix for the library, verified here: a second `SITE` in `sg13cmos5l7t.lef`,
+the PDK's CoreSite with its size,
+
+    SITE CoreSite
+      CLASS CORE ;
+      SYMMETRY Y ;
+      SIZE 0.48 BY 3.78 ;
+    END CoreSite
+
+lets the shuttle's own template load (run `site`, to global placement: the
+floorplan still builds its 50 rows of CoreSite7T, the 43 pins come from the
+template, placement proceeds). The site is inert otherwise: LibreLane makes
+rows from `PLACE_SITE` only.
+
+## t1: CLEAN (2026-12-28)
+
+The plain design with g10's recipe (uncertainty 0.2 ns, the light clock tree,
+hold margins 0.05), 2 minutes 14 seconds:
+
+| | t1 (sg13cmos5l7t) | g10c (PDK cells) |
+|---|---|---|
+| utilization | 57.3% | 91.5% |
+| standard cells | 16,531 um2 | 26,480 um2 |
+| rows | 50 x 2.94 um | 39 x 3.78 um |
+| hold repair | 71 endpoints, 74 delaybuf_1 (813 um2) | 106 / 132 |
+| clock tree | 830 um2 | 1,156 um2 |
+| router | 1050 908 719 65 3 2 0 | 1412 987 1090 140 29 1 0 |
+| wire | 36,113 um | 68,136 um |
+| hold (fast / typ / slow) | +0.057 / +0.196 / +0.350 ns | +0.053 |
+| setup, slow corner | +28.27 ns | +28.18 ns |
+| route DRC, Magic DRC, LVS, antenna, slew, cap, fanout | 0 0 0 0 0 0 0 | 0 0 0 0 0 0 1 |
+| power | 0.59 mW | |
+| fill | 12,328 um2 | 630 um2 |
+
+The antenna count means little: the library's logic-cell LEFs carry no gate
+areas (its README says so), so OpenROAD's check has nothing to add up; the
+KLayout antenna deck would be the signoff. The Magic DRC and the LVS ran on the
+GDS (`MAGIC_DRC_USE_GDS`, `MAGIC_EXT_USE_GDS`) and are clean.

@@ -37,8 +37,25 @@
   "MAGIC_EXT_USE_GDS": true,
   "MAGIC_DRC_USE_GDS": true,
 
-  "//": "No chip art in the first runs: the question here is the library. Calvin (macros/CALVIN, librelane_plugin_chip_art.py)",
-  "//": "goes back in as in ttihp27a-um-pettit-glyph's config once the plain design closes.",
+  "//": "Chip art: Calvin, the same picture on Metal1 to Metal4 (macros/CALVIN, tools/chip_art.py; make art), upper left as in",
+  "//": "ttihp27a-um-pettit-glyph, box 21.9 91.32 57.9 138.72. Two steps of librelane_plugin_chip_art.py: Project.ArtKeepout cuts",
+  "//": "the standard-cell rows under CHIP_ART_KEEPOUT (no cells, no Metal1 rails), Project.ChipArt merges the cell into the GDS",
+  "//": "after stream-out, before the DRC; ROUTING_OBSTRUCTIONS keeps the router off Metal2 to Metal4 over the same rectangle.",
+  "//": "The keep-out runs from the box (grown by 0.6 um) to the die's left edge: with the 7T library's separate tap cells, the",
+  "//": "18 um row stubs that the plain box left beside the picture got no tap (tapcell -distance 18 starts 17 to 35 um into a",
+  "//": "segment) and their decap fill failed the latch-up rules and floated in LVS (t2, HARDEN.md); without stubs it is clean (t4).",
+  "meta": {
+    "version": 1,
+    "flow": "Classic",
+    "substituting_steps": {
+      "+OpenROAD.CutRows": "Project.ArtKeepout",
+      "+Magic.WriteLEF": "Project.ChipArt"
+    }
+  },
+  "CHIP_ART_JSON": "dir::../macros/CALVIN/art.json",
+  "CHIP_ART_CUT_ROWS": true,
+  "CHIP_ART_KEEPOUT": [0, 90.72, 58.5, 139.32],
+  "ROUTING_OBSTRUCTIONS": ["Metal2 0 90.72 58.5 139.32", "Metal3 0 90.72 58.5 139.32", "Metal4 0 90.72 58.5 139.32"],
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",

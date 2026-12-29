@@ -109,3 +109,28 @@ tap by hand.
 
 Here: `CHIP_ART_KEEPOUT` (new in librelane_plugin_chip_art.py) takes the cut to
 the die's left edge, so there are no stubs (t4).
+
+## t4: Calvin on the 7T tile, CLEAN
+
+t2 with `CHIP_ART_KEEPOUT` 0 90.72 58.5 139.32 (the rows cut from the die's
+left edge to 0.6 um right of the picture, 18 rows shortened, no stubs) and the
+routing obstructions over the same rectangle: 57.1% utilization, the router
+1245 868 817 11 0 (5 iterations, 3 minutes), route DRC, Magic DRC (from the
+GDS, Calvin included), LVS, antenna, slew, cap and fanout all 0, hold +0.058 /
++0.192 / +0.366 ns (fast / typ / slow), setup +28.2 ns at the slow corner,
+wire 38,196 um. This is now `src/config.json` (reproduced as t4c).
+
+## fmax (t3, and g12 in the PDK's cells)
+
+Michael asked. In t1 the worst register-to-register path needs 9.45 ns at the
+slow corner (1.08 V, 125 C): 24 stages of `a21oi_0` / `o21ai_0` at about
+0.35 ns each after a `dfxtp_1` clock-to-Q of 0.64 ns into 14 loads, in the
+calendar's compare chain; the paths the metrics call worst are I/O paths under
+the 20% I/O delay constraint. t3, the same design at `CLOCK_PERIOD` 9: the
+resizer saw no setup violation at its typical corner and changed nothing, the
+signoff closes at typical (+2.78 ns) and fast (+3.79) and misses the slow corner
+by 0.45 ns on that path. So about 106 MHz at the slow corner, 160 MHz typical,
+190 MHz fast, for a design synthesized for area in a library with no larger
+a21oi or o21ai to upsize into. The same logic in the PDK's cells (g10c) needs
+8.24 ns at the slow corner: the 7T library is about 15% slower on it at 62% of
+the area.

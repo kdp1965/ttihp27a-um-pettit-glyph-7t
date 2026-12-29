@@ -118,7 +118,8 @@ routing obstructions over the same rectangle: 57.1% utilization, the router
 1245 868 817 11 0 (5 iterations, 3 minutes), route DRC, Magic DRC (from the
 GDS, Calvin included), LVS, antenna, slew, cap and fanout all 0, hold +0.058 /
 +0.192 / +0.366 ns (fast / typ / slow), setup +28.2 ns at the slow corner,
-wire 38,196 um. This is now `src/config.json` (reproduced as t4c).
+wire 38,196 um. This is now `src/config.json`: `make harden TAG=t4c` from it
+reproduces t4 exactly (the same metrics, byte-identical netlists).
 
 ## fmax (t3, and g12 in the PDK's cells)
 

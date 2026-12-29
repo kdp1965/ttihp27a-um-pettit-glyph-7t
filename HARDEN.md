@@ -136,3 +136,12 @@ a21oi or o21ai to upsize into. The same logic in the PDK's cells (g10c) needs
 the area. g12, that design at `CLOCK_PERIOD` 9 in the PDK's cells, closes at
 every corner (slow +0.65 ns, worst register path 8.35 ns; clean, 91.5%): about
 120 MHz at the slow corner against the 7T library's 106.
+
+## t1's checks
+
+The shuttle's precheck PASSED on t1's GDS (`make precheck RUN=runs/t1`: it
+checks the layers, the boundary, the pins and the power pins and runs the
+Magic and KLayout DRC; nothing in it depends on the cell library). The
+gate-level bench on t1's netlist with the library's own Verilog models
+(`sg13cmos5l7t.v`, icarus) passes both tests, 740 s: the models work as
+compiled beside the flow's `.nl.v`, their VDD / VSS / BP / BN ports left open.

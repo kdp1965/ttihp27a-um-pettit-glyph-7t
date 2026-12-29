@@ -159,6 +159,7 @@ class ArtKeepout(OdbpyStep):
         grown = [x0 - KEEPOUT_GROW, y0 - KEEPOUT_GROW, x1 + KEEPOUT_GROW, y1 + KEEPOUT_GROW]
         if self.config["CHIP_ART_KEEPOUT"] is not None:
             keepout = [float(v) for v in self.config["CHIP_ART_KEEPOUT"]]
+            grown = [round(float(v), 3) for v in grown]  # 21.9 - 0.6 is 21.299999999999997 in binary
             if not (keepout[0] <= grown[0] and keepout[1] <= grown[1] and keepout[2] >= grown[2] and keepout[3] >= grown[3]):
                 raise ValueError(f"CHIP_ART_KEEPOUT {keepout} does not contain the art's grown box {grown}")
             grown = keepout

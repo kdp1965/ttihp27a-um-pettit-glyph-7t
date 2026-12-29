@@ -4,6 +4,8 @@ The [ttihp27a Glyph VGA Clock](https://github.com/kdp1965/ttihp27a-um-pettit-gly
 hardened against [Michael Bell's seven-track standard cell library for IHP
 sg13cmos5l](https://github.com/MichaelBell/ihp-cmos5l-7t) instead of the PDK's
 cells, to see whether a real tile closes on it and to give the library feedback.
+It does: 61% of the tile in the 7T cells against 91% in the PDK's, clean
+through signoff, the shuttle precheck and the gate-level bench (HARDEN.md).
 The library is in `lib/` as its Build SCL workflow published it; `make pdk`
 overlays it on the shuttle's PDK and the Makefile's flow runs LibreLane with
 `--manual-pdk --scl sg13cmos5l7t`. The `gds` workflow hardens on GitHub that way

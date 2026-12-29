@@ -36,6 +36,8 @@
   "KLAYOUT_CONFLICT_RESOLUTION": "OverwriteCell",
   "MAGIC_EXT_USE_GDS": true,
   "MAGIC_DRC_USE_GDS": true,
+  "//": "the resizer repairs slews at the typical corner only, and the 7T cells' slews grow by a third or more to the slow corner: with the default 20% margin a flop driving 16 loads reached 0.82 ns there against the library's 0.8 (t6, 17 pins; the runner's draw 19) - a 35% margin at the typical corner keeps the slow one under the limit",
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 35,
 
   "//": "Chip art: Calvin, the same picture on Metal1 to Metal4 (macros/CALVIN, tools/chip_art.py; make art), upper left as in",
   "//": "ttihp27a-um-pettit-glyph, box 21.9 91.32 57.9 138.72. Two steps of librelane_plugin_chip_art.py: Project.ArtKeepout cuts",
@@ -54,8 +56,10 @@
   },
   "CHIP_ART_JSON": "dir::../macros/CALVIN/art.json",
   "CHIP_ART_CUT_ROWS": true,
-  "CHIP_ART_KEEPOUT": [0, 90.72, 58.5, 139.32],
-  "ROUTING_OBSTRUCTIONS": ["Metal2 0 90.72 58.5 139.32", "Metal3 0 90.72 58.5 139.32", "Metal4 0 90.72 58.5 139.32"],
+  "CHIP_ART_KEEPOUT": [21.3, 90.72, 58.5, 139.32],
+  "ROUTING_OBSTRUCTIONS": ["Metal2 21.3 90.72 58.5 139.32", "Metal3 21.3 90.72 58.5 139.32", "Metal4 21.3 90.72 58.5 139.32"],
+  "//": "the library's tap cells every 18 um leave the 18.4 um row stubs left of Calvin without one (t2: latch-up DRC, floating wells); at 8 every stub gets its tap and the stubs hold cells as on the PDK-cell tile (t4 had cut the rows to the die edge instead)",
+  "FP_TAPCELL_DIST": 8,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",

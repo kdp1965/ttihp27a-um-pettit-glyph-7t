@@ -169,6 +169,75 @@ runner hardening, local_build/ and `make promote` are gone (the local runs t1
 to t4c above remain the record); the top module is `tt_um_pettit_glyph_7t`, so
 it cannot be confused with the submitted glyph.
 
+## The runner's draw, and the local reproduction (2026-12-29)
+
+The first run of the folded gds workflow (377ec52) hardened in 5 min 23 s on
+the runner and passed the precheck, the gate-level job and the viewer, but its
+draw differs from t4c: 56.7% against 57.1%, a different netlist, and 19
+max-slew violations at the slow corner that t4c did not have. t5, the renamed
+module hardened here, reproduces t4c to the byte (netlist identical, every
+metric the same): the difference is the machine (x86_64 Linux against arm64
+macOS builds of Yosys and OpenROAD), not the rename. The flow is deterministic
+per machine, and the runner is another draw.
+
+## t6: the row stubs beside Calvin back, with taps every 8 um
+
+Ken, on the social preview: the empty strip left of Calvin should not be there
+(t4 had cut the rows to the die edge to escape the untapped stubs of t2). t6
+puts CHIP_ART_KEEPOUT back to the art's box grown by 0.6 um (21.3 to 58.5) and
+sets FP_TAPCELL_DIST 8 instead of the library's 18: the tap pitch within a row
+halves to 16 um, so the 18.4 um stubs get their tap (with 18 the first tap of
+an even row would sit at x 21.36, 0.06 um past the stub's end). Magic DRC 0,
+LVS 0, antenna 0, route DRC 0 with cells in the stubs; 60.7% (the taps and the
+stub cells); router 1168 702 639 21 0. But 17 max-slew violations at the slow
+corner: one flop (dfxtp_1) driving 16 loads at 0.8205 ns against the library's
+0.8, repaired at the typical corner to the default 20% margin, which the slow
+corner's slews, a third or more higher in these cells, overrun. The same kind
+of violation as the runner's 19 (and the 7T MicroCPU's 22, two instruction
+nets of fanout 11 on `_0` drives at 0.85-0.88): LibreLane's resizer sees only
+PNR_CORNERS, which defaults to the typical corner.
+
+Also fixed on the way: the plugin's CHIP_ART_KEEPOUT check compared 21.3 with
+21.299999999999997 (21.9 - 0.6 in binary) and refused the box; it rounds now.
+
+## t7: DESIGN_REPAIR_MAX_SLEW_PCT 35, CLEAN
+
+| | t4c | t7 |
+|---|---|---|
+| utilization | 57.1% | 61.2% |
+| standard cell area | 16,479 um2 | 17,654 um2 |
+| router iterations | 1245 868 817 11 0 | 1107 938 829 64 1 1 0 |
+| route DRC / Magic DRC / LVS / antenna | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| slew / cap / fanout | 0 / 0 / 0 | 0 / 0 / 0 |
+| hold slack fast / typ / slow | +0.058 / +0.192 / +0.366 | +0.056 / +0.186 / +0.352 |
+| setup slack, slow corner | +28.22 ns | +27.91 ns |
+| hold buffers | 74 | 77 |
+| wire length | 38,196 um | 41,331 um |
+
+The 35% margin at the typical corner keeps the slow corner under the limit
+(0.8 x 0.65 = 0.52 ns targeted at typ, where the ratio seen was about 1.35).
+src/config.json is t7's recipe. The shuttle precheck PASSED on t7
+(precheck-t7.log) and the gate-level bench on the library's models passes 2/2
+(gl-t7.log). docs/social_preview.png is rendered on t7's layout
+(tools/social_preview.py, tools/layout_png.py), with the stubs full of cells.
+The gds workflow's artifact now carries the signoff STA reports too
+(`*-openroad-stapostpnr/*/*.rpt`), so a runner's slew violation can be read
+pin by pin next time.
+
+## LibreLane 3.1.0 (2026-12-29)
+
+Ken noticed 3.1.0 is released (2026-12-23; 3.1.1 on the 24th fixes
+non-default-rule issues) and the shuttle's own action now defaults to 3.1.0.
+The FOSSi cache serves 3.1.0's OpenROAD 26.4.post5, Yosys 0.72, KLayout
+0.30.14, Magic 8.3.706 and Netgen 1.5.336 for x86_64-linux, so a flake bump
+costs the runner a download, not a build. Between rc1 and 3.1.0: the antenna
+repair overhaul (#1085), DRT_SEED, PDK hashes, a Verilator lint fix, the ECO
+cell-replacement step. The local shell is still the rc1 checkout (with two
+local patches, a GRT_EXTRA_ARGS hook in grt.tcl and `report_power -scene` in
+corner.tcl for PNR_CORNERS > 1, neither used by these recipes); a 3.1.0 shell
+here means building the tools unless the FOSSi cache is added to
+/etc/nix/nix.conf as a trusted substituter. Not changed yet: Ken's call.
+
 ## What to tell Michael
 
 1. Add the PDK's `CoreSite` (0.48 x 3.78, CLASS CORE, SYMMETRY Y) to
@@ -182,8 +251,15 @@ it cannot be confused with the submitted glyph.
    show it. A smaller `FP_TAPCELL_DIST`, or a README note.
 3. The OpenROAD antenna check is blind on his cells (no gate areas in the
    LEFs); the README says so, worth repeating in the SCL config as a comment.
-4. Results on a real tile: the Glyph VGA Clock (1678 cells, 168 flops) at 62%
-   of the PDK cells' area, 57% of a 1x1 instead of 91%, clean through
+4. The resizer repairs slews at the typical corner only (PNR_CORNERS defaults
+   to DEFAULT_CORNER), and his cells' slews grow by a third or more to the
+   slow corner: with LibreLane's default 20% margin, nets of fanout 11 to 16
+   on `_0` drives or a flop's Q end at 0.82 to 0.88 ns there against his 0.8
+   limit (three designs, three draws). `DESIGN_REPAIR_MAX_SLEW_PCT 35` in the
+   SCL config would spare every user the discovery.
+5. Results on a real tile: the Glyph VGA Clock (1678 cells, 168 flops) at 62%
+   of the PDK cells' area, 61% of a 1x1 instead of 91% (57% before the taps
+   and the stub cells of t6, and the slew margin of t7), clean through
    LibreLane's signoff, the shuttle precheck and a gate-level bench on his
    Verilog models; the worst register path 9.4 ns at the slow corner against
    8.2 ns in the PDK's cells (about 107 against 121 MHz; 162 / 188 typical,

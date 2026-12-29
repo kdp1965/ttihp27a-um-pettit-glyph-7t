@@ -224,6 +224,12 @@ The gds workflow's artifact now carries the signoff STA reports too
 (`*-openroad-stapostpnr/*/*.rpt`), so a runner's slew violation can be read
 pin by pin next time.
 
+The runner's draw of t7's recipe (dd3ce1e, run 52431996088, all four jobs
+green): 60.5%, 17,458 um2, router 1259 1044 900 80 0, every signoff count 0
+and the slow corner's slew count 0 where its previous draw had 19; hold
++0.058 / +0.189 / +0.355, setup +28.05 ns, wire 41,847 um. The margin holds
+on the other machine's draw too.
+
 ## LibreLane 3.1.0 (2026-12-29)
 
 Ken noticed 3.1.0 is released (2026-12-23; 3.1.1 on the 24th fixes

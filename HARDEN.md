@@ -263,7 +263,18 @@ here means building the tools unless the FOSSi cache is added to
    on `_0` drives or a flop's Q end at 0.82 to 0.88 ns there against his 0.8
    limit (three designs, three draws). `DESIGN_REPAIR_MAX_SLEW_PCT 35` in the
    SCL config would spare every user the discovery.
-5. Results on a real tile: the Glyph VGA Clock (1678 cells, 168 flops) at 62%
+5. The flops' liberty tables (found while sizing the ring oscillator tile's divider,
+   ttihp27a-um-pettit-ringosc-7t HARDEN.md): dfrtp_1's setup tables are not
+   monotonic and end in repeated window bounds (0.656667 / 1.323333 / 2.323333),
+   the slow corner's fall setup runs from 1.53 ns at clean edges to 0.037 at the
+   slowest data edge, `min_pulse_width` is 2.334 ns on both phases (214 MHz,
+   taken literally), hold sits on a 0.01 ns floor where the PDK's flop is
+   negative (a 0.1 ns pessimism behind the 73 to 78 hold buffers here), and
+   clock-to-Q grows 0.74 ns for a 0.24 ns clock slew, a slope of three. The
+   delay tables start at 20 fF against 4.5 fF input pins, so fanout-1 delays are
+   extrapolated. The setup/hold/min-pulse-width search windows look like the
+   place to start.
+6. Results on a real tile: the Glyph VGA Clock (1678 cells, 168 flops) at 62%
    of the PDK cells' area, 61% of a 1x1 instead of 91% (57% before the taps
    and the stub cells of t6, and the slew margin of t7), clean through
    LibreLane's signoff, the shuttle precheck and a gate-level bench on his

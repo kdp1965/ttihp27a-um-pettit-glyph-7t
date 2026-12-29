@@ -22,3 +22,4 @@ precheck_tmp
 pdk
 .venv
 src/trial_*.json
+docs/layout.png

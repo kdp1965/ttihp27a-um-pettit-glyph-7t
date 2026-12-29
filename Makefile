@@ -9,9 +9,9 @@
 #     git clone -b ttihp27a https://github.com/TinyTapeout/tt-support-tools tt
 #     make venv
 #     make pdk                      # pdk/: the ciel PDK by symlinks + the 7T library from lib/
-# .github/workflows/harden.yaml runs the same targets on GitHub in the flake's
-# shell (flake.nix: LibreLane 3.1.0rc1 from the FOSSi cache); `nix develop`
-# gives that shell locally too, without NIX_SHELL.
+# The gds workflow runs `make pdk` and `make harden` on GitHub in the flake's
+# shell (flake.nix: LibreLane 3.1.0rc1 from the FOSSi cache) and publishes the
+# result; `nix develop` gives that shell locally too, without NIX_SHELL.
 #     make harden [TAG=name]        # runs/<TAG>/, log in harden-<TAG>.log
 #     make synth  [TAG=name]        # synthesis only: area and cell counts
 #     make art                      # macros/CALVIN/ from art/Calvin.png (the chip art)
@@ -20,7 +20,6 @@
 #     make test                     # the chip bench at RTL, whole, with Verilator
 #     make gl RUN=runs/<TAG>        # the chip bench on the hardened netlist
 #     make precheck RUN=runs/<TAG>  # the shuttle's precheck on a run's GDS (log in precheck-<TAG>.log)
-#     make promote RUN=runs/<TAG>   # local_build/ (what GitHub publishes) from a run
 NIX_SHELL ?= $(HOME)/projects/tiny_tapeout/librelane-3.1.0rc1/shell.nix
 export PDK_ROOT ?= $(HOME)/projects/fossi
 PDK       ?= ihp-sg13cmos5l
@@ -44,7 +43,7 @@ endif
 TT_PY = export GIT_PYTHON_GIT_EXECUTABLE=\$$(which git); export PATH=\"\$$PATH:$(CURDIR)/.venv-tt/bin\"; .venv-tt/bin/python
 LIBRELANE = python -m librelane --manual-pdk --pdk-root $(OVERLAY) --pdk $(PDK) --scl $(SCL)
 
-.PHONY: art venv pdk config harden synth units screenshots test gl precheck promote gui klayout
+.PHONY: art venv pdk config harden synth units screenshots test gl precheck gui klayout
 
 pdk:
 	$(PYTHON) tools/pdk_overlay.py --pdk-root $(PDK_ROOT)
@@ -103,7 +102,7 @@ gl:
 	cd test && PATH=$(COCOTB):$$PATH PDK_ROOT=$(OVERLAY) PDK=$(PDK) SCL=$(SCL) GATES=yes $(MAKE) -B
 
 # The shuttle's precheck (tt/precheck) on a run's GDS, as the gds workflow runs it
-TOP = tt_um_pettit_glyph
+TOP = tt_um_pettit_glyph_7t
 PRECHECK_DIR = $(abspath precheck_tmp)
 TT_ENV = export PDK_ROOT=$(TT_PDK_ROOT) PDK=$(PDK) PATH=\$$PATH:$(CURDIR)/.venv-tt/bin GIT_PYTHON_GIT_EXECUTABLE=\$$(which git);
 precheck:
@@ -112,15 +111,6 @@ precheck:
 	cp $(RUN)/final/gds/$(TOP).gds $(PRECHECK_DIR)/gds/ && cp $(RUN)/final/lef/$(TOP).lef $(PRECHECK_DIR)/lef/
 	cp $(RUN)/final/pnl/$(TOP).pnl.v $(PRECHECK_DIR)/gds/$(TOP).v && cp info.yaml $(PRECHECK_DIR)/
 	cd tt/precheck && $(RUN_SH) "$(TT_ENV) $(CURDIR)/.venv-tt/bin/python precheck.py --gds $(PRECHECK_DIR)/gds/$(TOP).gds --tech $(PDK)" 2>&1 | tee $(CURDIR)/precheck-$(notdir $(RUN)).log
-
-# The views the gds workflow publishes (custom_gds): GDS, LEF, powered netlist.
-promote:
-	mkdir -p local_build/gds local_build/lef local_build/nl local_build/pnl
-	cp $(RUN)/final/gds/$(TOP).gds local_build/gds/
-	cp $(RUN)/final/lef/$(TOP).lef local_build/lef/
-	cp $(RUN)/final/nl/$(TOP).nl.v local_build/nl/
-	cp $(RUN)/final/pnl/$(TOP).pnl.v local_build/pnl/
-	cp $(RUN)/final/metrics.json local_build/
 
 gui:
 	$(RUN_SH) "openroad -gui -no_init -db $(firstword $(wildcard $(RUN)/final/odb/*.odb))"

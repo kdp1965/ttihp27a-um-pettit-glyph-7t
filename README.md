@@ -6,13 +6,13 @@ sg13cmos5l](https://github.com/MichaelBell/ihp-cmos5l-7t) instead of the PDK's
 cells, to see whether a real tile closes on it and to give the library feedback.
 The library is in `lib/` as its Build SCL workflow published it; `make pdk`
 overlays it on the shuttle's PDK and the Makefile's flow runs LibreLane with
-`--manual-pdk --scl sg13cmos5l7t`. HARDEN.md is the log; `local_build/` holds the
-clean local run t4c (Calvin included, 57% of the tile; precheck and gate-level
-bench passed). The `harden` workflow runs the same flow on GitHub, in the
-LibreLane shell of `flake.nix` with the PDK from ciel, and prechecks and
-simulates its result; the `gds` workflow publishes `local_build/` and runs the
-shuttle's precheck and the gate-level bench on it. Same Verilog, pins and tests
-as the ttihp27a repository; nothing here is submitted anywhere.
+`--manual-pdk --scl sg13cmos5l7t`. The `gds` workflow hardens on GitHub that way
+(the LibreLane shell of `flake.nix`, the PDK from ciel) and runs the shuttle's
+precheck, the gate-level bench on the library's Verilog models and the viewer
+on the result; the shuttle's own harden action cannot name another cell
+library. HARDEN.md is the log, with the findings for the library's author at
+its end. Same Verilog, pins and tests as the ttihp27a repository, the top module
+renamed `tt_um_pettit_glyph_7t`; nothing here is submitted anywhere.
 
 ---
 

@@ -5,31 +5,91 @@ on:
   workflow_dispatch:
 
 jobs:
+  # The whole flow on the runner: LibreLane 3.1.0rc1 from flake.nix (the FOSSi
+  # binary cache), the shuttle's PDK from ciel, Michael Bell's sg13cmos5l7t
+  # library from lib/ overlaid on it (make pdk), then make harden, exactly as
+  # locally. The shuttle's own harden action cannot do this: it runs LibreLane
+  # with the PDK's cell library and no way to name another. The result goes
+  # through custom_gds to the precheck, the gate-level test and the viewer
+  # below; the run itself (views, reports, log) is the harden-ci artifact and
+  # the step summary has the numbers.
   gds:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
+    env:
+      PDK_ROOT: /home/runner/pdk
+      TAG: ci
     steps:
-      - name: checkout repo
+      - name: Check out the project
         uses: actions/checkout@v7
         with:
           submodules: recursive
+
+      # tt-support-tools has no ttihp27a branch (the shuttle's actions use
+      # main); this is the main commit the flow was developed against.
+      - name: Check out the Tiny Tapeout support tools
+        uses: actions/checkout@v7
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
+          path: tt
+          persist-credentials: false
+
+      - name: Install the ihp-sg13cmos5l PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ihp-sg13cmos5l
+          pdk_version: e73adb4045731ddec21634146d536380057f6a26
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: The support tools' venv
+        run: |
+          python -m venv .venv-tt
+          .venv-tt/bin/pip install --quiet --upgrade pip
+          .venv-tt/bin/pip install --quiet -r tt/requirements.txt
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+
+      - name: The PDK overlay with the 7T library
+        run: make pdk PYTHON=python
 
       - name: Read top module name
         id: top_module
         run: echo "TOP_MODULE=$(yq '.project.top_module' info.yaml)" >> "$GITHUB_OUTPUT"
 
-      # Publish the locally hardened views in local_build/: the shuttle's own
-      # flow hardens with the PDK's cells, this design is hardened against
-      # Michael Bell's sg13cmos5l7t library (harden.yaml does that on GitHub,
-      # HARDEN.md is the log).  local_build/ is the clean local run t4c;
-      # `make promote RUN=runs/<tag>` refreshes it.
+      - name: Harden
+        run: |
+          nix develop --accept-flake-config --no-update-lock-file --command \
+            make harden TAG=$TAG PYTHON=python
+          test -f runs/$TAG/final/gds/${{ steps.top_module.outputs.TOP_MODULE }}.gds
+
+      - name: Summary
+        if: always()
+        run: python tools/ci_summary.py runs/$TAG >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harden-${{ env.TAG }}
+          path: |
+            runs/${{ env.TAG }}/final
+            runs/${{ env.TAG }}/*/reports
+            harden-${{ env.TAG }}.log
+
       - name: Create and publish the GDS artifact
         uses: TinyTapeout/tt-gds-action/custom_gds@ttihp27a
         with:
           pdk: ihp-sg13cmos5l
           top_module: ${{ steps.top_module.outputs.TOP_MODULE }}
-          gds_path: local_build/gds/${{ steps.top_module.outputs.TOP_MODULE }}.gds
-          lef_path: local_build/lef/${{ steps.top_module.outputs.TOP_MODULE }}.lef
-          verilog_path: local_build/nl/${{ steps.top_module.outputs.TOP_MODULE }}.nl.v
+          gds_path: runs/${{ env.TAG }}/final/gds/${{ steps.top_module.outputs.TOP_MODULE }}.gds
+          lef_path: runs/${{ env.TAG }}/final/lef/${{ steps.top_module.outputs.TOP_MODULE }}.lef
+          verilog_path: runs/${{ env.TAG }}/final/nl/${{ steps.top_module.outputs.TOP_MODULE }}.nl.v
 
   precheck:
     needs: gds

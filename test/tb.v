@@ -31,7 +31,7 @@ module tb ();
   wire vga_vsync = uo_out[3];
   wire vga_hsync = uo_out[7];
 
-  tt_um_pettit_glyph user_project (
+  tt_um_pettit_glyph_7t user_project (
 
       .ui_in  (ui_in),    // Dedicated inputs
       .uo_out (uo_out),   // Dedicated outputs

@@ -154,14 +154,20 @@ the library's Verilog models (700 s). `make promote RUN=runs/t4c`: local_build/
 is t4c, the Glyph with Calvin in Michael Bell's sg13cmos5l7t library, 57.1% of
 the 1x1 tile. Local only; nothing is submitted.
 
-## On GitHub
+## On GitHub (2026-12-29)
 
-`.github/workflows/harden.yaml`: the flow as above on a runner, LibreLane
-3.1.0rc1 from `flake.nix` (Michael's flake and lock, so the FOSSi cache serves
-the closure), the PDK from ciel, `make pdk`, `make harden TAG=ci`, `make
-precheck`, `make gl`; the step summary has the numbers and says whether the
-netlist equals local_build's. `gds.yaml` publishes local_build and runs the
-gate-level job on the library's models (the PDK's would not know the cells).
+The gds workflow hardens on the runner: LibreLane 3.1.0rc1 from `flake.nix`
+(Michael's flake and lock, so the FOSSi cache serves the closure), the PDK from
+ciel, `make pdk`, `make harden TAG=ci` in `nix develop`, then the result through
+custom_gds to the shuttle's precheck, the gate-level job on the library's
+Verilog models (the PDK's would not know the cells) and the viewer; the run is
+the harden-ci artifact and the step summary has the numbers. The first run of
+the flow on a runner (as a separate harden workflow, since folded in) took
+4.5 minutes for the harden and passed the precheck. The shuttle's own harden
+action cannot name another cell library, hence the custom route. With the
+runner hardening, local_build/ and `make promote` are gone (the local runs t1
+to t4c above remain the record); the top module is `tt_um_pettit_glyph_7t`, so
+it cannot be confused with the submitted glyph.
 
 ## What to tell Michael
 

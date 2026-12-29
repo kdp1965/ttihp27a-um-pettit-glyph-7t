@@ -1,7 +1,6 @@
-"""The numbers of a run as a Markdown table, and whether its netlist is local_build's.
+"""The numbers of a run as a Markdown table (the gds workflow's step summary).
     python3 tools/ci_summary.py runs/<TAG>
 """
-import filecmp
 import json
 import os
 import sys
@@ -31,8 +30,3 @@ rows = [
 print("| | |\n|---|---|")
 for k, v in rows:
     print(f"| {k} | {v} |")
-nl = os.path.join(run, "final/nl/tt_um_pettit_glyph.nl.v")
-lb = "local_build/nl/tt_um_pettit_glyph.nl.v"
-if os.path.exists(nl) and os.path.exists(lb):
-    same = filecmp.cmp(nl, lb, shallow=False)
-    print(f"\nThe netlist is {'identical to' if same else 'different from'} local_build's.")

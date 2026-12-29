@@ -22,11 +22,13 @@ jobs:
         with:
           submodules: recursive
 
+      # tt-support-tools has no ttihp27a branch (the shuttle's actions use main);
+      # this is the main commit the local tt/ checkout is at.
       - name: Check out the Tiny Tapeout support tools
         uses: actions/checkout@v7
         with:
           repository: TinyTapeout/tt-support-tools
-          ref: ttihp27a
+          ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
           path: tt
           persist-credentials: false
 

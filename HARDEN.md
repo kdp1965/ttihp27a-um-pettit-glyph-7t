@@ -84,3 +84,28 @@ The antenna count means little: the library's logic-cell LEFs carry no gate
 areas (its README says so), so OpenROAD's check has nothing to add up; the
 KLayout antenna deck would be the signoff. The Magic DRC and the LVS ran on the
 GDS (`MAGIC_DRC_USE_GDS`, `MAGIC_EXT_USE_GDS`) and are clean.
+
+## t2: Calvin back in, and the row stubs beside him have no taps
+
+t1 plus the chip art as in the ttihp27a repository (Calvin upper left, box
+21.9 91.32 57.9 138.72, the rows cut under the box grown by 0.6 um): routes
+like t1 (57.2%, 7 iterations, hold +0.059, setup +28.3) but 544 Magic DRC
+errors and 29 LVS errors. Every DRC error is a latch-up rule, LU.a "P-diff
+distance to N-tap must be < 20 um" and LU.b, and all of them lie in
+x 3.5 to 20.5, y 90 to 139: the 18.4 um stubs of the 18 cut rows between the
+core's left edge (2.88) and the keep-out (21.3). OpenROAD's `tapcell -distance
+18` puts the first tap of a row segment 17 to 35 um from its start (the taps
+come out 36 um apart in a row, staggered between rows), so a segment shorter
+than that gets none: the 18 stubs hold 1 tap between them and no logic, only
+end caps and decap fill, whose MOS capacitors are P-diff in an N-well with no
+tap. The LVS errors are the same wells: the extracted `decap_9`, `buf_4`,
+`nor3_0`, `tiehi` and `o21ai_0` have two nets more than their schematics
+(floating well and substrate). The PDK's own cells have their taps inside and
+the ttihp27a glyph never saw this; a library with separate tap cells will see
+it wherever a floorplan leaves a row segment shorter than the tap distance
+(chip art, macro halos, a notched core). Feedback for Michael: either a smaller
+`FP_TAPCELL_DIST` in the SCL config, or a note that short row segments need a
+tap by hand.
+
+Here: `CHIP_ART_KEEPOUT` (new in librelane_plugin_chip_art.py) takes the cut to
+the die's left edge, so there are no stubs (t4).

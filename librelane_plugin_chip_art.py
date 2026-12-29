@@ -9,6 +9,7 @@ src/config.json (meta.substituting_steps), not here.
 import json
 import os
 import re
+from decimal import Decimal
 from typing import List, Optional
 
 from librelane.config import Variable
@@ -99,6 +100,12 @@ class ChipArt(Step):
             "Project.ArtKeepout cuts the standard-cell rows under the art's box (no cells, filler or Metal1 rails there). Pair it with ROUTING_OBSTRUCTIONS on Metal2 to Metal4 over the box.",
             default=False,
         ),
+        Variable(
+            "CHIP_ART_KEEPOUT",
+            Optional[List[Decimal]],
+            "The rectangle Project.ArtKeepout cuts the rows under, x0 y0 x1 y1 in um, in place of the art's box grown by 0.6 um: to take the cut to a core edge, say, so no short row stub is left beside the picture (a stub shorter than the tap distance gets no tap cell). Must contain the grown box; ROUTING_OBSTRUCTIONS should cover the same rectangle.",
+            default=None,
+        ),
     ]
 
     def run(self, state_in, **kwargs):
@@ -150,6 +157,11 @@ class ArtKeepout(OdbpyStep):
         # under the grown Metal2 obstruction, and the router reports every via on them as a short.
         x0, y0, x1, y1 = json.load(open(str(self.config["CHIP_ART_JSON"])))["box"]
         grown = [x0 - KEEPOUT_GROW, y0 - KEEPOUT_GROW, x1 + KEEPOUT_GROW, y1 + KEEPOUT_GROW]
+        if self.config["CHIP_ART_KEEPOUT"] is not None:
+            keepout = [float(v) for v in self.config["CHIP_ART_KEEPOUT"]]
+            if not (keepout[0] <= grown[0] and keepout[1] <= grown[1] and keepout[2] >= grown[2] and keepout[3] >= grown[3]):
+                raise ValueError(f"CHIP_ART_KEEPOUT {keepout} does not contain the art's grown box {grown}")
+            grown = keepout
         return super().get_command() + ["--box"] + [f"{v:.3f}" for v in grown]
 
     def run(self, state_in, **kwargs):

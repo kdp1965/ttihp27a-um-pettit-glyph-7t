@@ -12,7 +12,7 @@ run = sys.argv[1]; period = float(sys.argv[2]) if len(sys.argv) > 2 else 39.72
 rpt = open(sorted(glob.glob(run + '/*-openroad-stapostpnr/nom_slow_1p08V_125C/max.rpt'))[-1]).read()   # the IHP slow corner
 pnl = open(glob.glob(run + '/final/pnl/*.pnl.v')[0]).read()
 q = {}
-for m in re.finditer(r'sg13cmos5l_df\w+ (\S+) \((.*?)\);', pnl, re.S):
+for m in re.finditer(r'sg13cmos5l7t_df\w+ (\S+) \((.*?)\);', pnl, re.S):
     qq = re.search(r'\.Q\(([^)]*)\)', m.group(2)); q[m.group(1)] = qq.group(1).strip().lstrip('\\') if qq else '?'
 FRAME = re.compile(r'^(hold|btn_prev|ui_s|btn|set_colou?r|grid_on|view_date|mode|fast|face\.mode|colou?r|digits|view_prev|fcnt|reveal|clock\.(h12|pm|m5|m1|mon|d5|d1|s5|s1))\b')
 rows = []

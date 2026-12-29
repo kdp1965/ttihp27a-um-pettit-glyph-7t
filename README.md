@@ -6,8 +6,10 @@ sg13cmos5l](https://github.com/MichaelBell/ihp-cmos5l-7t) instead of the PDK's
 cells, to see whether a real tile closes on it and to give the library feedback.
 The library is in `lib/` as its Build SCL workflow published it; `make pdk`
 overlays it on the shuttle's PDK and the Makefile's flow runs LibreLane with
-`--manual-pdk --scl sg13cmos5l7t`. HARDEN.md is the log. Same Verilog, pins and
-tests as the ttihp27a repository; nothing here is submitted anywhere.
+`--manual-pdk --scl sg13cmos5l7t`. HARDEN.md is the log; `local_build/` holds the
+clean local run t4c (Calvin included, 57% of the tile; precheck and gate-level
+bench passed). Same Verilog, pins and tests as the ttihp27a repository; nothing
+here is submitted anywhere.
 
 ---
 

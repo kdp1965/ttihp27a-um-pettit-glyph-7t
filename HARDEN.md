@@ -146,3 +146,31 @@ Magic and KLayout DRC; nothing in it depends on the cell library). The
 gate-level bench on t1's netlist with the library's own Verilog models
 (`sg13cmos5l7t.v`, icarus) passes both tests, 740 s: the models work as
 compiled beside the flow's `.nl.v`, their VDD / VSS / BP / BN ports left open.
+
+## t4c, PROMOTED (2026-12-28)
+
+The precheck PASSED on t4c's GDS and the gate-level bench passes both tests on
+the library's Verilog models (700 s). `make promote RUN=runs/t4c`: local_build/
+is t4c, the Glyph with Calvin in Michael Bell's sg13cmos5l7t library, 57.1% of
+the 1x1 tile. Local only; nothing is submitted.
+
+## What to tell Michael
+
+1. Add the PDK's `CoreSite` (0.48 x 3.78, CLASS CORE, SYMMETRY Y) to
+   `sg13cmos5l7t.lef` next to `CoreSite7T`: Tiny Tapeout's DEF templates name it
+   in their ROW statements and the DEF parser refuses them without it. Verified
+   here with the shuttle's own template.
+2. Row segments shorter than about 35 um get no tap from `tapcell -distance 18`
+   (the first tap sits 17 to 35 um into a segment), and decap fill in them then
+   fails the latch-up rules and floats in LVS. Chip art, macro halos and notched
+   cores make such segments; the PDK's cells carry their own taps and never
+   show it. A smaller `FP_TAPCELL_DIST`, or a README note.
+3. The OpenROAD antenna check is blind on his cells (no gate areas in the
+   LEFs); the README says so, worth repeating in the SCL config as a comment.
+4. Results on a real tile: the Glyph VGA Clock (1678 cells, 168 flops) at 62%
+   of the PDK cells' area, 57% of a 1x1 instead of 91%, clean through
+   LibreLane's signoff, the shuttle precheck and a gate-level bench on his
+   Verilog models; the worst register path 9.4 ns at the slow corner against
+   8.2 ns in the PDK's cells (about 107 against 121 MHz; 162 / 188 typical,
+   191 / 279 fast), on a design synthesized for area with no larger a21oi /
+   o21ai to upsize into.

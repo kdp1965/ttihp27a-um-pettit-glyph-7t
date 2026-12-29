@@ -1,0 +1,96 @@
+# The whole local flow on GitHub: LibreLane 3.1.0rc1 from the flake (the FOSSi
+# binary cache), the shuttle's PDK from ciel, Michael Bell's sg13cmos5l7t
+# library from lib/ overlaid on it (make pdk), then make harden, the shuttle
+# precheck on the result and the gate-level bench on the library's Verilog
+# models. The views and reports are the run's artifact; the step summary has
+# the numbers and whether the netlist is the one local_build/ was promoted from.
+name: harden
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  harden:
+    runs-on: ubuntu-24.04
+    env:
+      PDK_ROOT: /home/runner/pdk
+      TAG: ci
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Check out the Tiny Tapeout support tools
+        uses: actions/checkout@v7
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: ttihp27a
+          path: tt
+          persist-credentials: false
+
+      - name: Install the ihp-sg13cmos5l PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ihp-sg13cmos5l
+          pdk_version: e73adb4045731ddec21634146d536380057f6a26
+          pdk_root: ${{ env.PDK_ROOT }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: The support tools' venv, and cocotb for the bench
+        run: |
+          python -m venv .venv-tt
+          .venv-tt/bin/pip install --quiet --upgrade pip
+          .venv-tt/bin/pip install --quiet -r tt/requirements.txt
+          python -m venv .venv-cocotb
+          .venv-cocotb/bin/pip install --quiet -r test/requirements.txt
+
+      - name: Install iverilog
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+
+      - name: The PDK overlay with the 7T library
+        run: make pdk PYTHON=python
+
+      - name: Harden
+        run: |
+          nix develop --accept-flake-config --no-update-lock-file --command \
+            make harden TAG=$TAG PYTHON=python
+          test -f runs/$TAG/final/gds/tt_um_pettit_glyph.gds
+
+      - name: Precheck
+        run: |
+          nix develop --accept-flake-config --no-update-lock-file --command \
+            make precheck RUN=runs/$TAG PYTHON=python
+          grep -q "Precheck passed" precheck-$TAG.log
+
+      - name: Gate-level bench on the library's Verilog models
+        run: |
+          make gl RUN=runs/$TAG COCOTB=$PWD/.venv-cocotb/bin
+          .venv-cocotb/bin/python -m cocotb_tools.check_results test/results.xml
+
+      - name: Summary
+        if: always()
+        run: python tools/ci_summary.py runs/$TAG >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harden-${{ env.TAG }}
+          path: |
+            runs/${{ env.TAG }}/final
+            runs/${{ env.TAG }}/*/reports
+            harden-${{ env.TAG }}.log
+            precheck-${{ env.TAG }}.log
+            test/results.xml

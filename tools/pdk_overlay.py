@@ -7,6 +7,7 @@ scripts/stage-pdk.py). LibreLane then runs with --manual-pdk --pdk-root pdk
 --pdk ihp-sg13cmos5l --scl sg13cmos5l7t.
 """
 import argparse
+import os
 import shutil
 import tarfile
 from pathlib import Path
@@ -27,15 +28,17 @@ def link(source, destination):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--ciel", type=Path, default=Path.home() / "projects/fossi/ciel/ihp-sg13/versions",
-                    help="ciel's versions directory of the IHP PDK")
+    ap.add_argument("--pdk-root", type=Path, default=Path(os.environ.get("PDK_ROOT", Path.home() / "projects/fossi")),
+                    help="where ciel installed the IHP PDK: <root>/ciel/ihp-sg13/versions/<revision>/ or <root>/ihp-sg13cmos5l")
     ap.add_argument("--lib", type=Path, default=ROOT / "lib" / SCL)
     ap.add_argument("--out", type=Path, default=ROOT / "pdk")
     a = ap.parse_args()
     revision = (a.lib / "PDK_REVISION").read_text().strip()
-    source = a.ciel / revision / PDK
+    source = a.pdk_root / "ciel/ihp-sg13/versions" / revision / PDK
+    if not source.is_dir():
+        source = (a.pdk_root / PDK).resolve()
     if not (source / "libs.tech/librelane/config.tcl").is_file():
-        raise SystemExit(f"no IHP PDK at {source}")
+        raise SystemExit(f"no IHP PDK under {a.pdk_root} (revision {revision[:7]})")
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     link(source.parent / "ihp-sg13g2", out / "ihp-sg13g2")

@@ -8,8 +8,11 @@ The library is in `lib/` as its Build SCL workflow published it; `make pdk`
 overlays it on the shuttle's PDK and the Makefile's flow runs LibreLane with
 `--manual-pdk --scl sg13cmos5l7t`. HARDEN.md is the log; `local_build/` holds the
 clean local run t4c (Calvin included, 57% of the tile; precheck and gate-level
-bench passed). Same Verilog, pins and tests as the ttihp27a repository; nothing
-here is submitted anywhere.
+bench passed). The `harden` workflow runs the same flow on GitHub, in the
+LibreLane shell of `flake.nix` with the PDK from ciel, and prechecks and
+simulates its result; the `gds` workflow publishes `local_build/` and runs the
+shuttle's precheck and the gate-level bench on it. Same Verilog, pins and tests
+as the ttihp27a repository; nothing here is submitted anywhere.
 
 ---
 

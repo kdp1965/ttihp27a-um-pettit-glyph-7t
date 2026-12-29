@@ -17,15 +17,11 @@ jobs:
         id: top_module
         run: echo "TOP_MODULE=$(yq '.project.top_module' info.yaml)" >> "$GITHUB_OUTPUT"
 
-      # Publish the locally hardened views in local_build/ instead of running
-      # LibreLane on the runner: the design only fits the tile with its Metal2
-      # power stripes moved into the die margins, a local recipe
-      # (harden/recipe.json, harden/flow.py; HARDEN.md) that the shuttle's own
-      # flow does not know.  The netlist is the unpowered one (final/nl), as the
-      # tool publishes for IHP: the gate-level test compiles the cell models
-      # without power pins.  local_build/ is the clean local run g10c (HARDEN.md) (LibreLane
-      # 3.1.0rc1, the PDK version below); `make -C harden promote RUN=runs/<tag>`
-      # refreshes it.
+      # Publish the locally hardened views in local_build/: the shuttle's own
+      # flow hardens with the PDK's cells, this design is hardened against
+      # Michael Bell's sg13cmos5l7t library (harden.yaml does that on GitHub,
+      # HARDEN.md is the log).  local_build/ is the clean local run t4c;
+      # `make promote RUN=runs/<tag>` refreshes it.
       - name: Create and publish the GDS artifact
         uses: TinyTapeout/tt-gds-action/custom_gds@ttihp27a
         with:
@@ -51,10 +47,9 @@ jobs:
         with:
           submodules: recursive
 
-      # The steps of TinyTapeout/tt-gds-action/gl_test@ttihp27a written out.
-      # That action reads the PDK version from tt_submission/pdk.json, which
-      # the custom_gds action does not write, so the version is given here:
-      # the one local_build/ was hardened with.
+      # The steps of TinyTapeout/tt-gds-action/gl_test@ttihp27a written out,
+      # with the 7T library's Verilog models in place of the PDK's: the PDK is
+      # installed with ciel and lib/ is overlaid on it (make pdk), as locally.
       - name: Download GDS artifact
         uses: actions/download-artifact@v7
         with:
@@ -70,7 +65,7 @@ jobs:
       - name: Setup python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
       - name: Install Python packages
         run: pip install -r test/requirements.txt
@@ -81,10 +76,14 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
 
+      - name: The PDK overlay with the 7T library
+        run: make pdk PDK_ROOT=/home/runner/pdk PYTHON=python
+
       - name: Run tests
         env:
           PDK: ihp-sg13cmos5l
-          PDK_ROOT: /home/runner/pdk
+          SCL: sg13cmos5l7t
+          PDK_ROOT: ${{ github.workspace }}/pdk
         run: |
           cp tt_submission/*.v test/gate_level_netlist.v
           cd test

@@ -154,6 +154,15 @@ the library's Verilog models (700 s). `make promote RUN=runs/t4c`: local_build/
 is t4c, the Glyph with Calvin in Michael Bell's sg13cmos5l7t library, 57.1% of
 the 1x1 tile. Local only; nothing is submitted.
 
+## On GitHub
+
+`.github/workflows/harden.yaml`: the flow as above on a runner, LibreLane
+3.1.0rc1 from `flake.nix` (Michael's flake and lock, so the FOSSi cache serves
+the closure), the PDK from ciel, `make pdk`, `make harden TAG=ci`, `make
+precheck`, `make gl`; the step summary has the numbers and says whether the
+netlist equals local_build's. `gds.yaml` publishes local_build and runs the
+gate-level job on the library's models (the PDK's would not know the cells).
+
 ## What to tell Michael
 
 1. Add the PDK's `CoreSite` (0.48 x 3.78, CLASS CORE, SYMMETRY Y) to

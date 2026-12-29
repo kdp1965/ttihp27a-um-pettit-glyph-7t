@@ -9,6 +9,9 @@
 #     git clone -b ttihp27a https://github.com/TinyTapeout/tt-support-tools tt
 #     make venv
 #     make pdk                      # pdk/: the ciel PDK by symlinks + the 7T library from lib/
+# .github/workflows/harden.yaml runs the same targets on GitHub in the flake's
+# shell (flake.nix: LibreLane 3.1.0rc1 from the FOSSi cache); `nix develop`
+# gives that shell locally too, without NIX_SHELL.
 #     make harden [TAG=name]        # runs/<TAG>/, log in harden-<TAG>.log
 #     make synth  [TAG=name]        # synthesis only: area and cell counts
 #     make art                      # macros/CALVIN/ from art/Calvin.png (the chip art)
@@ -23,8 +26,9 @@ export PDK_ROOT ?= $(HOME)/projects/fossi
 PDK       ?= ihp-sg13cmos5l
 SCL       ?= sg13cmos5l7t
 OVERLAY    = $(CURDIR)/pdk
-# ciel keeps the PDK under $(PDK_ROOT)/ciel/...; the precheck and the gate-level bench want that directory
-TT_PDK_ROOT = $(shell ls -d $(PDK_ROOT)/ciel/ihp-sg13/versions/*/ 2>/dev/null | head -1)
+# ciel keeps the PDK under $(PDK_ROOT)/ciel/... (and links $(PDK_ROOT)/ihp-sg13cmos5l to it); the precheck wants a
+# directory holding ihp-sg13cmos5l
+TT_PDK_ROOT = $(or $(shell ls -d $(PDK_ROOT)/ciel/ihp-sg13/versions/*/ 2>/dev/null | head -1),$(PDK_ROOT))
 PYTHON    ?= python3.12
 COCOTB    ?= $(HOME)/venvs/cocotb/bin
 TAG       ?= wokwi
@@ -43,7 +47,7 @@ LIBRELANE = python -m librelane --manual-pdk --pdk-root $(OVERLAY) --pdk $(PDK) 
 .PHONY: art venv pdk config harden synth units screenshots test gl precheck promote gui klayout
 
 pdk:
-	$(PYTHON) tools/pdk_overlay.py --ciel $(PDK_ROOT)/ciel/ihp-sg13/versions
+	$(PYTHON) tools/pdk_overlay.py --pdk-root $(PDK_ROOT)
 
 venv:
 	$(PYTHON) -m venv .venv-tt

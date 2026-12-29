@@ -133,4 +133,6 @@ by 0.45 ns on that path. So about 106 MHz at the slow corner, 160 MHz typical,
 190 MHz fast, for a design synthesized for area in a library with no larger
 a21oi or o21ai to upsize into. The same logic in the PDK's cells (g10c) needs
 8.24 ns at the slow corner: the 7T library is about 15% slower on it at 62% of
-the area.
+the area. g12, that design at `CLOCK_PERIOD` 9 in the PDK's cells, closes at
+every corner (slow +0.65 ns, worst register path 8.35 ns; clean, 91.5%): about
+120 MHz at the slow corner against the 7T library's 106.

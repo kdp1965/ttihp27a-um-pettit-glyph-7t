@@ -4,11 +4,51 @@
 probed at known places while the time, mode, color and view are changed."""
 
 import os
+import random
 
 import cocotb
 from cocotb.clock import Clock
+from cocotb.handle import HierarchyObject
 from cocotb.triggers import FallingEdge, RisingEdge, Timer
 from cocotb.utils import get_sim_time
+
+
+async def init_flops(dut):
+    """Gate level: every flop of the netlist still X gets a pseudo-random power-up value
+    (GL_INIT_SEED, default 1; 0 = all zeros), a nanosecond before the first clock edge.  A
+    synchronous reset that ABC folds into a flop's own cone (D = q & !q under reset) never
+    clears X in four-state simulation, although every real power-up value does: the
+    TTLC-lite's fetch counter stayed X forever (ttihp27a-um-pettit-7t-projects, HARDEN.md),
+    and a bench that passes without this does so by the luck of its logic's shape.  The 7T
+    cells' `reg Q` takes the deposit and so does the PDK cells' UDP-driven Q (the PDK shmoo's
+    34 flops, s3); at RTL there is no Q pin and nothing happens.  Idempotent: a flop that
+    already has a value is left alone."""
+    if os.environ.get("GATES") != "yes":
+        return
+    seed = int(os.environ.get("GL_INIT_SEED", "1"))
+    rnd = random.Random(seed)
+    n = 0
+
+    def walk(h):
+        nonlocal n
+        for c in h:
+            try:
+                q = c.Q
+            except AttributeError:
+                if isinstance(c, HierarchyObject):
+                    walk(c)                 # a sub-tile of a container
+                continue
+            try:
+                if not q.value.is_resolvable:
+                    q.value = rnd.getrandbits(1) if seed else 0
+                    n += 1
+            except Exception:
+                pass
+
+    walk(dut.user_project)
+    if n:
+        await Timer(1, unit="ns")       # the values settle through the logic before the first edge
+        dut._log.info("gate level: %d flops initialized (seed %d)", n, seed)
 
 PERIOD_NS = 40  # 25 MHz in simulation
 PERIOD = PERIOD_NS * 1000  # in simulator steps (1 ps)
@@ -86,11 +126,13 @@ class Screen:
 
 
 async def start(dut):
-    cocotb.start_soon(Clock(dut.clk, PERIOD_NS, unit="ns").start())
-    dut.ena.value = 1
-    dut.ui_in.value = 0
+    dut.ena.value = 1                   # the inputs, then the netlist's power-up values, then a
+    dut.ui_in.value = 0                 # moment to settle before the first clock edge (gate level)
     dut.uio_in.value = 0
     dut.rst_n.value = 0
+    await init_flops(dut)
+    await Timer(1, unit="ns")
+    cocotb.start_soon(Clock(dut.clk, PERIOD_NS, unit="ns").start())
     for _ in range(5):
         await RisingEdge(dut.clk)
     await FallingEdge(dut.clk)

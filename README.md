@@ -5,15 +5,14 @@ hardened against [Michael Bell's seven-track standard cell library for IHP
 sg13cmos5l](https://github.com/MichaelBell/ihp-cmos5l-7t) instead of the PDK's
 cells, to see whether a real tile closes on it and to give the library feedback.
 It does: 61% of the tile in the 7T cells against 91% in the PDK's, clean
-through signoff, the shuttle precheck and the gate-level bench (HARDEN.md).
+through signoff, the shuttle precheck and the gate-level bench.
 The library is in `lib/` as its Build SCL workflow published it; `make pdk`
 overlays it on the shuttle's PDK and the Makefile's flow runs LibreLane with
 `--manual-pdk --scl sg13cmos5l7t`. The `gds` workflow hardens on GitHub that way
 (the LibreLane shell of `flake.nix`, the PDK from ciel) and runs the shuttle's
 precheck, the gate-level bench on the library's Verilog models and the viewer
 on the result; the shuttle's own harden action cannot name another cell
-library. HARDEN.md is the log, with the findings for the library's author at
-its end. Same Verilog, pins and tests as the ttihp27a repository, the top module
+library. Same Verilog, pins and tests as the ttihp27a repository, the top module
 renamed `tt_um_pettit_glyph_7t`; nothing here is submitted anywhere.
 
 ---
@@ -27,11 +26,11 @@ concentric hexagons, after the Tokyoflash "Glyph" concept watch. Tiny Tapeout
 IHP SG13CMOS5L (ttihp27a), one tile (202.08 x 154.98 um).
 
 This is the IHP port of the [gf180mcu Glyph VGA Clock](https://github.com/kdp1965/ttgf26c-um-pettit-glyph)
-(ttgf26c): the same Verilog, pins and tests, hardened for a second process. [HARDEN.md](HARDEN.md)
-is the log of the local hardens; `local_build/` holds the views of the clean local run g10c (`make harden
+(ttgf26c): the same Verilog, pins and tests, hardened for a second process.
+`local_build/` holds the views of the clean local run g10c (`make harden
 TAG=g10c`, then `make promote RUN=runs/g10c`), which the `gds` workflow publishes and prechecks. The tile is
 91% full: the hold repair at LibreLane's default clock uncertainty did not fit beside the chip art's cut
-rows, so `src/config.json` sets it to 0.2 ns (the trade-off is in HARDEN.md). The chip art, Calvin, is in
+rows, so `src/config.json` sets it to 0.2 ns. The chip art, Calvin, is in
 the upper left here, where the gf180mcu tile would not route with him.
 
 ![1:20 in hard, medium and easy mode](docs/modes.png)

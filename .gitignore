@@ -24,3 +24,5 @@ pdk
 src/trial_*.json
 docs/layout.png
 *.done
+# the layout log stays local
+HARDEN.md
